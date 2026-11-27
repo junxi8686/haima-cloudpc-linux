@@ -1,0 +1,13 @@
+Package: haima-cloudpc
+Version: 2.7.6
+Section: games
+Priority: optional
+Architecture: amd64
+Maintainer: haima-linux port <noreply@localhost>
+Installed-Size: 320000
+Depends: libgtk-3-0, libnss3, libasound2t64 | libasound2, libgbm1, libxss1, libxtst6, libxrandr2, libxkbcommon0, libatk1.0-0, libatk-bridge2.0-0, libcups2, libdrm2, libpango-1.0-0, libcairo2, libatspi2.0-0, libvulkan1, xdg-utils
+Recommends: libva2, mesa-va-drivers | intel-media-va-driver | nvidia-vaapi-driver
+Description: 海马云电脑 Linux 客户端（基于官方 2.7.6 Windows 版改造）
+ 用官方 Windows 版 app.asar 重打包：注入 Linux 兼容层（Windows 身份伪装、
+ Windows 命令模拟），关闭 Qt5 原生播放器、改走浏览器 WebRTC（HmIm SDK），
+ 换 Linux Electron 34 运行时。串流、登录、云盘可用；剪贴板互传暂缺。

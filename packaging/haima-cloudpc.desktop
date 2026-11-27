@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=海马云电脑
+Name[zh_CN]=海马云电脑
+Comment=海马云电脑 Linux 版（WebRTC 串流）
+Exec=/usr/bin/haima-cloudpc %U
+Icon=haima-cloudpc
+Categories=Game;
+StartupWMClass=cloud-computer-client
+Terminal=false

@@ -1,0 +1,11 @@
+#!/bin/sh
+set -e
+# chrome-sandbox 需要 setuid root，否则 Chromium 拒绝启动
+if [ -f /opt/haima-cloudpc/chrome-sandbox ]; then
+  chown root:root /opt/haima-cloudpc/chrome-sandbox 2>/dev/null || true
+  chmod 4755 /opt/haima-cloudpc/chrome-sandbox 2>/dev/null || true
+fi
+if command -v update-desktop-database >/dev/null 2>&1; then
+  update-desktop-database /usr/share/applications >/dev/null 2>&1 || true
+fi
+exit 0

@@ -1,0 +1,5 @@
+.build/
+out/
+*.deb
+*.tar.gz
+*.zip
