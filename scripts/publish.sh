@@ -26,7 +26,7 @@ if curl -sf "${AUTH[@]}" "$API/repos/$OWNER/$REPO" >/dev/null; then
 else
   echo "    创建"
   curl -sf "${AUTH[@]}" -X POST "$API/user/repos" \
-    -d "{\"name\":\"$REPO\",\"description\":\"海马云电脑 Linux 版（非官方移植，基于官方 2.7.6 重打包）\",\"private\":false,\"has_issues\":true}" >/dev/null
+    -d "{\"name\":\"$REPO\",\"description\":\"海马云电脑 Linux 版（非官方移植，基于官方 2.8.0 重打包）\",\"private\":false,\"has_issues\":true}" >/dev/null
 fi
 
 cd "$HERE"
@@ -49,7 +49,7 @@ RELEASE_ID="$(curl -sf "${AUTH[@]}" -X POST "$API/repos/$OWNER/$REPO/releases" \
   | python3 -c 'import sys,json;print(json.load(sys.stdin).get("id",""))')"
 
 if [ -n "$RELEASE_ID" ]; then
-  for f in release/*.deb release/*.tar.gz; do
+  for f in out/*.deb out/*.tar.gz; do
     [ -f "$f" ] || continue
     echo "    上传 $(basename "$f")"
     curl -sf "${AUTH[@]}" -H "Content-Type: application/octet-stream" \

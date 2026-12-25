@@ -1,4 +1,4 @@
-// linux-compat.js — 海马云电脑 2.7.x 的 Linux 兼容层（本项目自建，官方无 Linux 版）
+// linux-compat.js — 海马云电脑 2.7.x / 2.8.x 的 Linux 兼容层（本项目自建，官方无 Linux 版）
 //
 // 远端前端（pc-rel.haimawan.com 的 SPA）只认 windows / mac 两套身份：
 //   - getClientType() 只认 WINDOWS / MAC / HARMONYOS_PC，其它回落 UA 判断
@@ -398,8 +398,53 @@ function installPasteBridge() {
   if (!/cloud_computer/.test(location.pathname)) return;
   if (window.__hmPasteBridge) return;
   window.__hmPasteBridge = true;
+  // 有些输入路径（XWayland 下的自动化注入、部分输入法）只发 Control 的 keydown，
+  // 但后续 v 的 ctrlKey 为 false。这里自己跟踪修饰键，避免粘贴桥漏掉 Ctrl+V。
+  let ctrlDown = false;
+  let metaDown = false;
+  let pendingText = null;
+  let pendingTimer = null;
+  function flushPendingText(delay) {
+    if (!pendingText) return;
+    if (pendingTimer) {
+      clearTimeout(pendingTimer);
+      pendingTimer = null;
+    }
+    if (ctrlDown || metaDown) return;
+    const text = pendingText;
+    pendingText = null;
+    // 给远端留时间收到本机 Control/Meta 的 keyup，避免首字符变成 Ctrl+首字母。
+    if (delay) {
+      pendingTimer = setTimeout(() => {
+        pendingTimer = null;
+        if (ctrlDown || metaDown) {
+          pendingText = text;
+          return;
+        }
+        if (text) typeText(text);
+      }, delay);
+    } else {
+      typeText(text);
+    }
+  }
+  window.addEventListener('keyup', (e) => {
+    if (e.key === 'Control') ctrlDown = false;
+    if (e.key === 'Meta') metaDown = false;
+    if (!ctrlDown && !metaDown) flushPendingText(50);
+  }, true);
+  window.addEventListener('blur', () => {
+    ctrlDown = false;
+    metaDown = false;
+    pendingText = null;
+    if (pendingTimer) {
+      clearTimeout(pendingTimer);
+      pendingTimer = null;
+    }
+  }, true);
   window.addEventListener('keydown', (e) => {
-    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    if (e.key === 'Control') ctrlDown = true;
+    if (e.key === 'Meta') metaDown = true;
+    if (!(e.ctrlKey || e.metaKey || ctrlDown || metaDown) || e.altKey) return;
     if (String(e.key).toLowerCase() !== 'v') return;
     if (e.repeat) return;
     e.preventDefault();
@@ -418,7 +463,13 @@ function installPasteBridge() {
       .then(() => readClip())
       .then((t) => {
         log('preload', 'paste bridge got ' + (t ? t.length : 0) + ' chars');
-        if (t) typeText(t);
+        if (!t) return;
+        if (ctrlDown || metaDown) {
+          pendingText = t;
+          log('preload', 'paste bridge deferred until modifiers release');
+          return;
+        }
+        typeText(t);
       })
       .catch((err) => log('preload', 'paste read failed: ' + (err && err.message)));
   }, true);

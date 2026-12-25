@@ -1,5 +1,33 @@
 # Changelog
 
+## 2.8.0-1 (2026-12-25)
+
+基线切到官方 Windows 客户端 2.8.0（Electron 34，与 2.7.6 相同）。
+
+### 已核实
+
+- 2.7.6 的 Linux 补丁在 2.8.0 上全部锚点命中，无需改写页面。
+- 登录态、首页、云电脑列表正常；`70 标配版` 开机后 WebRTC 串流成功，
+  画面 2560×1600，实测 13~16ms。
+- 键盘可用（Win+R、输入、Ctrl+S、记事本）。
+- 纯文本 Ctrl+V 粘贴可用：本机剪贴板 `HAIMA280TEST` 完整进入云主机。
+
+### 修复
+
+- 粘贴桥现在自己跟踪 Control/Meta 状态：部分 XWayland / 自动化输入只发 Control
+  keydown，后续 `v` 的 `ctrlKey` 为 false，原实现会漏掉 Ctrl+V。
+- 粘贴桥会等 Control/Meta 释放后再开始键入，避免首个字符被远端当成
+  `Ctrl+首字母` 而丢失（此前实测少了一个开头的 `H`）。
+- 启动器优先使用自身所在目录，避免解压后的 tar.gz 误用 `~/.local/opt` 里的旧版本。
+
+### 已知限制
+
+- 2.8.0 安装包的 `resources/hmcpfcd.exe`（ClipboardServiceClient，文件/图片剪贴板，
+  asar 的 `assets/` 里也有一份）只有 Windows 版，Linux 上无法运行；
+  日志里会出现 `spawn .../hmcpfcd.exe ENOENT`。
+  这不影响串流、键鼠和纯文本 Ctrl+V，但文件/图片粘贴暂不可用。
+- 2.8.0 页面还会尝试 `taskkill`，Linux 上会记录 `spawn taskkill ENOENT`，不影响使用。
+
 ## 2.7.6-1 (2026-11-27)
 
 首个可日常使用的版本，基线为官方 Windows 客户端 2.7.6（Electron 34）。

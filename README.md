@@ -1,6 +1,6 @@
 # 海马云电脑 Linux 版（Haima Cloud PC for Linux）
 
-把「海马云电脑」官方 **Windows 客户端（2.7.6，Electron 34）** 改造成能在 Debian / Ubuntu 上原生运行的版本。
+把「海马云电脑」官方 **Windows 客户端（2.8.0，Electron 34）** 改造成能在 Debian / Ubuntu 上原生运行的版本。
 不改服务端、不碰账号体系，串流走它自己的 WebRTC 通道。
 
 > 本项目与安徽海马云科技无关，是非官方移植。客户端本体、云主机服务、账号均归海马云所有；
@@ -20,6 +20,7 @@
 | 串流画面（H.264 / WebRTC） | ✅ | VA-API 硬解，实测 3000×2000、16ms、丢包 1~2% |
 | 键盘、鼠标 | ✅ | |
 | **Ctrl+V 粘贴** | ✅ | 见下方「粘贴是怎么实现的」 |
+| 文件 / 图片粘贴 | ❌ | 2.8.0 安装包的 `resources/hmcpfcd.exe`（Windows 剪贴板服务）无法在 Linux 运行；纯文本粘贴仍可用 |
 | 触摸 | ⚠️ 部分 | 单指点击/拖动/长按右键/双指滚动；真多点触控做不到（原因见下） |
 | 剪贴板「云主机 → 本机」 | ❌ | Web 通道里没有这个方向 |
 | 手柄 | ⚠️ | Chromium 走 evdev，需要 `/dev/input` 权限 |
@@ -30,7 +31,7 @@
 ### Debian / Ubuntu（推荐）
 
 ```bash
-sudo dpkg -i haima-cloudpc_2.7.6_amd64.deb
+sudo dpkg -i haima-cloudpc_2.8.0_amd64.deb
 sudo apt -f install          # 补依赖
 haima-cloudpc                # 或从应用菜单启动
 ```
@@ -40,7 +41,7 @@ deb 里已经处理了 `chrome-sandbox` 的 setuid（postinst），装完直接�
 ### 免安装
 
 ```bash
-tar -xzf haima-cloudpc-2.7.6-linux-x64.tar.gz
+tar -xzf haima-cloudpc-2.8.0-linux-x64.tar.gz
 ./haima-cloudpc/haimacloud-launcher
 ```
 
@@ -65,7 +66,7 @@ com.haima.hmcp.proto.ClipBoardData
 而 **Web 版串流 SDK（`HmIm-*.js`）里没有剪贴板实现**（全文搜 `clipboard`/`ClipBoardData` 命中 0），
 页面里那个 `sendDataToClipBoard()` 只有原生 WS 通道才有效。所以纯 Web 路径下 Ctrl+V 必然是死的。
 
-本项目的做法（`src/linux-compat-276.js` → `installPasteBridge`）：
+本项目的做法（`src/linux-compat.js` → `installPasteBridge`）：
 
 1. 在串流窗口 `capture` 阶段拦下 `Ctrl+V`；
 2. 通过主进程 IPC（`hm-read-clipboard`）同步读系统剪贴板 —— 用 `navigator.clipboard` 在非聚焦文档里会返回空/挂起；
@@ -79,6 +80,11 @@ com.haima.hmcp.proto.ClipBoardData
 - 只支持 ASCII（中文等需要 IME 的字符发不过去，Web SDK 没有 IME 通道）；
 - 长文本会比较慢（每字符 12ms）；
 - 方向只有「本机 → 云主机」。
+
+> 2.8.0 的 Windows 安装包在顶层 `resources/` 新增了 `hmcpfcd.exe`（ClipboardServiceClient，
+> 走 FileSDK 的 Cliprdr 协议，asar 的 `assets/` 里也有一份），用于文件/图片剪贴板。
+> Linux 版不复制这个 Windows 程序，远端页面启动时会记录一条
+> `spawn .../hmcpfcd.exe ENOENT`；它不影响串流、键鼠和上面的纯文本 Ctrl+V。
 
 ## 触摸为什么只能做到「像鼠标」
 
@@ -108,17 +114,17 @@ com.haima.hmcp.proto.ClipBoardData
 ## 自己构建
 
 ```bash
-./build.sh          # 需要：curl、7z、python3、unzip
+./build.sh          # 需要：curl、7z、python3、unzip 或 bsdtar
 ```
 
-脚本会：拉官方 2.7.6 安装包 → 解 NSIS → 解 asar → 打补丁 → 下载 Electron 34 Linux 运行时 →
-组装 → 出 deb + tar.gz。
+脚本会：拉官方 2.8.0 安装包 → 解 NSIS → 解 asar → 打补丁 → 下载 Electron 34 Linux 运行时 →
+组装 → 出 deb + tar.gz。没有 `dpkg-deb` 时自动跳过 deb，只生成 tar.gz。
 
 ## 目录
 
 ```
-src/linux-compat-276.js   注入的兼容层（身份伪装 / 命令模拟 / 触摸 / 粘贴 / 提示抑制）
-src/patch_276.py          对官方 asar 打补丁（幂等）
+src/linux-compat.js       注入的兼容层（身份伪装 / 命令模拟 / 触摸 / 粘贴 / 提示抑制）
+src/patch.py              对官方 asar 打补丁（幂等）
 src/launch-haima.sh       启动器（X11 后端、VA-API、崩溃自启看门狗）
 src/asar_pack.py          asar 打包（Python，无需 node）
 src/asarext.py            asar 解包

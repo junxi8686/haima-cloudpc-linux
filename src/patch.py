@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""把海马云电脑 2.7.6（Windows/Electron 34）改造成 Linux 可运行版。
+"""把海马云电脑 2.7.6 / 2.8.0（Windows/Electron 34）改造成 Linux 可运行版。
 
 用法：
-    patch_276.py <源 asar 目录> <输出目录>
+    patch.py <源 asar 目录> <输出目录>
 
 做的事：
   1. 配置：hasNative / hasNativeWs / hasNativeSpeedTest 置 "false"
@@ -13,7 +13,7 @@
   5. utils/fileChecker.js：Linux 上跳过原生文件完整性校验
   6. utils/updater.js：Linux 上禁用自动更新（非 AppImage 会抛 APPIMAGE env is not defined）
   7. windowManager / appLifecycle / deeplink：窗口显示兜底 + 二次启动置顶
-  8. 删掉 Windows 专用 resources/native（Qt5 播放器，113MB，Linux 用不到）
+  8. 删掉 Windows 专用 resources/native（Qt5 播放器，Linux 用不到）
 
 全部改动带 [linux-port] 标记，脚本可重复执行（已打过就跳过）。
 """
@@ -342,7 +342,7 @@ def patch_second_instance(root):
 def main(src, dst):
     copy_tree(src, dst)
     # 兼容层本体
-    compat_src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "linux-compat-276.js")
+    compat_src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "linux-compat.js")
     shutil.copyfile(compat_src, os.path.join(dst, "linux-compat.js"))
     log("写入 linux-compat.js")
     patch_config(dst)
@@ -359,5 +359,5 @@ def main(src, dst):
 
 if __name__ == "__main__":
     if len(sys.argv) != 3:
-        raise SystemExit("usage: patch_276.py <源 asar 目录> <输出目录>")
+        raise SystemExit("usage: patch.py <源 asar 目录> <输出目录>")
     main(sys.argv[1], sys.argv[2])

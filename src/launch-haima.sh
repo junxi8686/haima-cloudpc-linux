@@ -14,9 +14,13 @@
 #
 # 日志：~/.local/state/haima-cloudpc/launch.log
 
-# 安装位置：环境变量 > 用户级安装 > 系统级安装（deb）
+# 安装位置：环境变量 > 启动器同目录 > 用户级安装 > 系统级安装（deb）
+# 启动器同目录优先，保证 tar.gz 解压后直接运行不会误用已安装的旧版本。
+SCRIPT_DIR="$(CDPATH= cd "$(dirname "$0")" && pwd)"
 if [ -n "$HAIMA_APP_DIR" ]; then
   APP_DIR="$HAIMA_APP_DIR"
+elif [ -x "$SCRIPT_DIR/haimacloud" ]; then
+  APP_DIR="$SCRIPT_DIR"
 elif [ -x "$HOME/.local/opt/haima-cloudpc/haimacloud" ]; then
   APP_DIR="$HOME/.local/opt/haima-cloudpc"
 else
