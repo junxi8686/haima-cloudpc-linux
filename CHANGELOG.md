@@ -22,8 +22,9 @@
 
 ### 已知限制
 
-- 2.8.0 新增的 `assets/hmcpfcd.exe`（ClipboardServiceClient，文件/图片剪贴板）只有
-  Windows 版，Linux 上无法运行；日志里会出现 `spawn .../hmcpfcd.exe ENOENT`。
+- 2.8.0 安装包的 `resources/hmcpfcd.exe`（ClipboardServiceClient，文件/图片剪贴板，
+  asar 的 `assets/` 里也有一份）只有 Windows 版，Linux 上无法运行；
+  日志里会出现 `spawn .../hmcpfcd.exe ENOENT`。
   这不影响串流、键鼠和纯文本 Ctrl+V，但文件/图片粘贴暂不可用。
 - 2.8.0 页面还会尝试 `taskkill`，Linux 上会记录 `spawn taskkill ENOENT`，不影响使用。
 

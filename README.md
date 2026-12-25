@@ -20,7 +20,7 @@
 | 串流画面（H.264 / WebRTC） | ✅ | VA-API 硬解，实测 3000×2000、16ms、丢包 1~2% |
 | 键盘、鼠标 | ✅ | |
 | **Ctrl+V 粘贴** | ✅ | 见下方「粘贴是怎么实现的」 |
-| 文件 / 图片粘贴 | ❌ | 2.8.0 新增的 Windows 剪贴板服务无法在 Linux 运行；纯文本粘贴仍可用 |
+| 文件 / 图片粘贴 | ❌ | 2.8.0 安装包的 `resources/hmcpfcd.exe`（Windows 剪贴板服务）无法在 Linux 运行；纯文本粘贴仍可用 |
 | 触摸 | ⚠️ 部分 | 单指点击/拖动/长按右键/双指滚动；真多点触控做不到（原因见下） |
 | 剪贴板「云主机 → 本机」 | ❌ | Web 通道里没有这个方向 |
 | 手柄 | ⚠️ | Chromium 走 evdev，需要 `/dev/input` 权限 |
@@ -81,8 +81,9 @@ com.haima.hmcp.proto.ClipBoardData
 - 长文本会比较慢（每字符 12ms）；
 - 方向只有「本机 → 云主机」。
 
-> 2.8.0 的 Windows 包新增了 `assets/hmcpfcd.exe`（ClipboardServiceClient，走 FileSDK 的 Cliprdr 协议），
-> 用于文件/图片剪贴板。Linux 上没有对应实现，远端页面启动时会记录一条
+> 2.8.0 的 Windows 安装包在顶层 `resources/` 新增了 `hmcpfcd.exe`（ClipboardServiceClient，
+> 走 FileSDK 的 Cliprdr 协议，asar 的 `assets/` 里也有一份），用于文件/图片剪贴板。
+> Linux 版不复制这个 Windows 程序，远端页面启动时会记录一条
 > `spawn .../hmcpfcd.exe ENOENT`；它不影响串流、键鼠和上面的纯文本 Ctrl+V。
 
 ## 触摸为什么只能做到「像鼠标」
@@ -113,11 +114,11 @@ com.haima.hmcp.proto.ClipBoardData
 ## 自己构建
 
 ```bash
-./build.sh          # 需要：curl、7z、python3、unzip
+./build.sh          # 需要：curl、7z、python3、unzip 或 bsdtar
 ```
 
 脚本会：拉官方 2.8.0 安装包 → 解 NSIS → 解 asar → 打补丁 → 下载 Electron 34 Linux 运行时 →
-组装 → 出 deb + tar.gz。
+组装 → 出 deb + tar.gz。没有 `dpkg-deb` 时自动跳过 deb，只生成 tar.gz。
 
 ## 目录
 

@@ -62,7 +62,15 @@ if [ ! -x "$WORK/electron/electron" ]; then
   rm -rf "$WORK/electron" "$WORK/electron.zip"
   curl -L --retry 3 -o "$WORK/electron.zip" \
     "https://npmmirror.com/mirrors/electron/${ELECTRON_VERSION}/electron-v${ELECTRON_VERSION}-linux-x64.zip"
-  unzip -q -o "$WORK/electron.zip" -d "$WORK/electron"
+  if command -v unzip >/dev/null 2>&1; then
+    unzip -q -o "$WORK/electron.zip" -d "$WORK/electron"
+  elif command -v bsdtar >/dev/null 2>&1; then
+    mkdir -p "$WORK/electron"
+    bsdtar -xf "$WORK/electron.zip" -C "$WORK/electron"
+  else
+    echo "需要 unzip 或 bsdtar 来解压 Electron" >&2
+    exit 1
+  fi
 fi
 
 # 6. 组装
@@ -72,6 +80,8 @@ rm -rf "$APP"; mkdir -p "$APP"
 cp -r "$WORK/electron/." "$APP/"
 mv "$APP/electron" "$APP/haimacloud"
 rm -rf "$APP/resources"; mkdir -p "$APP/resources"
+# 官方 resources 下的 hmcpfcd.exe / elevate.exe / HMMacOSPasteBoard.app.zip 是
+# Windows/macOS 专用辅助程序，Linux 版不复制；2.8.0 的文件/图片剪贴板因此不可用。
 cp "$WORK/app-linux.asar" "$APP/resources/app.asar"
 cp "$WORK/asar-linux/assets/haimacloud.png" "$APP/resources/haimacloud.png" 2>/dev/null || \
   cp "$WORK/asar-linux/logo.png" "$APP/resources/haimacloud.png"
@@ -84,22 +94,26 @@ say "打 tar.gz"
 tar -czf "$OUT/haima-cloudpc-${VERSION}-linux-x64.tar.gz" -C "$OUT" haima-cloudpc
 
 # 8. deb
-say "打 deb"
-PKG="$WORK/pkg"
-rm -rf "$PKG"
-mkdir -p "$PKG/opt/haima-cloudpc" "$PKG/usr/bin" \
-         "$PKG/usr/share/applications" "$PKG/usr/share/icons/hicolor/256x256/apps" "$PKG/DEBIAN"
-cp -r "$APP/." "$PKG/opt/haima-cloudpc/"
-rm -f "$PKG/opt/haima-cloudpc/haimacloud-launcher"
-install -m 755 "$HERE/src/launch-haima.sh" "$PKG/usr/bin/haima-cloudpc"
-cp "$APP/resources/haimacloud.png" "$PKG/usr/share/icons/hicolor/256x256/apps/haima-cloudpc.png"
-cp "$HERE/packaging/haima-cloudpc.desktop" "$PKG/usr/share/applications/"
-cp "$HERE/packaging/control" "$PKG/DEBIAN/control"
-sed -i "s/^Version: .*/Version: ${VERSION}/" "$PKG/DEBIAN/control"
-cp "$HERE/packaging/postinst" "$PKG/DEBIAN/postinst"
-cp "$HERE/packaging/prerm" "$PKG/DEBIAN/prerm"
-chmod 755 "$PKG/DEBIAN/postinst" "$PKG/DEBIAN/prerm"
-dpkg-deb --build --root-owner-group "$PKG" "$OUT/haima-cloudpc_${VERSION}_amd64.deb" >/dev/null
+if command -v dpkg-deb >/dev/null 2>&1; then
+  say "打 deb"
+  PKG="$WORK/pkg"
+  rm -rf "$PKG"
+  mkdir -p "$PKG/opt/haima-cloudpc" "$PKG/usr/bin" \
+           "$PKG/usr/share/applications" "$PKG/usr/share/icons/hicolor/256x256/apps" "$PKG/DEBIAN"
+  cp -r "$APP/." "$PKG/opt/haima-cloudpc/"
+  rm -f "$PKG/opt/haima-cloudpc/haimacloud-launcher"
+  install -m 755 "$HERE/src/launch-haima.sh" "$PKG/usr/bin/haima-cloudpc"
+  cp "$APP/resources/haimacloud.png" "$PKG/usr/share/icons/hicolor/256x256/apps/haima-cloudpc.png"
+  cp "$HERE/packaging/haima-cloudpc.desktop" "$PKG/usr/share/applications/"
+  cp "$HERE/packaging/control" "$PKG/DEBIAN/control"
+  sed -i "s/^Version: .*/Version: ${VERSION}/" "$PKG/DEBIAN/control"
+  cp "$HERE/packaging/postinst" "$PKG/DEBIAN/postinst"
+  cp "$HERE/packaging/prerm" "$PKG/DEBIAN/prerm"
+  chmod 755 "$PKG/DEBIAN/postinst" "$PKG/DEBIAN/prerm"
+  dpkg-deb --build --root-owner-group "$PKG" "$OUT/haima-cloudpc_${VERSION}_amd64.deb" >/dev/null
+else
+  say "未找到 dpkg-deb，跳过 deb（tar.gz 已生成）"
+fi
 
 say "完成："
 ls -lh "$OUT" | sed 's/^/    /'
