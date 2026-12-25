@@ -14,7 +14,7 @@ mkdir -p "$WORK" "$OUT"
 
 say() { printf '\033[1;36m==>\033[0m %s\n' "$*"; }
 
-# 1. 查最新版本（失败则回落到 2.7.6）
+# 1. 查最新版本（失败则回落到 2.8.0）
 if [ -z "$VERSION" ]; then
   say "查询最新版本"
   RESP="$(curl -sS -m 20 -X POST -H 'Content-Type: application/json' \
@@ -24,7 +24,7 @@ if [ -z "$VERSION" ]; then
   PKG_URL="$(printf '%s' "$RESP" | python3 -c 'import sys,json;d=json.load(sys.stdin);print((d.get("result") or {}).get("pkgUrl",""))' 2>/dev/null || true)"
   MD5="$(printf '%s' "$RESP" | python3 -c 'import sys,json;d=json.load(sys.stdin);print((d.get("result") or {}).get("md5",""))' 2>/dev/null || true)"
 fi
-VERSION="${VERSION:-2.7.6}"
+VERSION="${VERSION:-2.8.0}"
 PKG_URL="${PKG_URL:-https://pc-cos.haimacloud.com/release/haimayun/v${VERSION}/windows/%E6%B5%B7%E9%A9%AC%E4%BA%91%E7%94%B5%E8%84%91-v${VERSION}-win32-x64.exe}"
 say "目标版本：$VERSION"
 
@@ -53,7 +53,7 @@ python3 "$HERE/src/asarext.py" "$ASAR" "$WORK/asar"
 
 # 4. 打 Linux 补丁
 say "打补丁"
-python3 "$HERE/src/patch_276.py" "$WORK/asar" "$WORK/asar-linux"
+python3 "$HERE/src/patch.py" "$WORK/asar" "$WORK/asar-linux"
 python3 "$HERE/src/asar_pack.py" "$WORK/asar-linux" "$WORK/app-linux.asar"
 
 # 5. Electron Linux 运行时
